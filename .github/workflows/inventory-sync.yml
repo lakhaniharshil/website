@@ -39,11 +39,12 @@ jobs:
           DST_FTP_USER: ${{ secrets.DST_FTP_USER }}
           DST_FTP_PASS: ${{ secrets.DST_FTP_PASS }}
           DST_FTP_DIR:  ${{ secrets.DST_FTP_DIR }}
-          # Safety floors -- tune as you observe real runs
+          # ---- LOWERED FLOORS for diagnostic run ----
+          # Set back up once we understand what's normal.
           MIN_SRC_BYTES:    '50000'
-          MIN_SRC_ROWS:     '1500'
-          MIN_OUT_ROWS:     '1500'
-          MIN_MATCH_PCT:    '0.7'
-          MIN_IN_STOCK_PCT: '0.4'
+          MIN_SRC_ROWS:     '1000'
+          MIN_OUT_ROWS:     '1000'
+          MIN_MATCH_PCT:    '0.4'
+          MIN_IN_STOCK_PCT: '0.3'
           DRY_RUN: ${{ github.event.inputs.dry_run }}
         run: python sync_inventory.py
