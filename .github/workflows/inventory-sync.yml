@@ -44,4 +44,4 @@ jobs:
           MIN_IN_STOCK_PCT: '0.5'
           MIN_KJ_PREFIX_PCT: '0.9'
           DRY_RUN: ${{ github.event.inputs.dry_run }}
-        run: python scripts/sync_inventory.py
+        run: python sync_inventory.py
