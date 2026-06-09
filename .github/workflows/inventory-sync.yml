@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Dry run (download + check only, no upload)'
+        description: 'Dry run (download + transform + check, but no upload)'
         required: false
         default: 'false'
 
@@ -39,9 +39,11 @@ jobs:
           DST_FTP_USER: ${{ secrets.DST_FTP_USER }}
           DST_FTP_PASS: ${{ secrets.DST_FTP_PASS }}
           DST_FTP_DIR:  ${{ secrets.DST_FTP_DIR }}
-          MIN_ROWS: '1500'
-          MIN_BYTES: '5000'
-          MIN_IN_STOCK_PCT: '0.5'
-          MIN_KJ_PREFIX_PCT: '0.9'
+          # Safety floors -- tune as you observe real runs
+          MIN_SRC_BYTES:    '50000'
+          MIN_SRC_ROWS:     '1500'
+          MIN_OUT_ROWS:     '1500'
+          MIN_MATCH_PCT:    '0.7'
+          MIN_IN_STOCK_PCT: '0.4'
           DRY_RUN: ${{ github.event.inputs.dry_run }}
         run: python sync_inventory.py
