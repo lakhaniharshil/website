@@ -1,6 +1,8 @@
 name: Sync Jewelry Inventory FTP
 
 on:
+  repository_dispatch:
+    types: [sync-inventory]
   schedule:
     # Every 15 minutes. Source feed refreshes ~every 30 min,
     # WP plugin cron reads every 30 min. 15 keeps us reliably ahead.
