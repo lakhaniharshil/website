@@ -152,16 +152,30 @@ def list_walmart_skus(token):
     return skus
 
 
+def f_version(sku):
+    """The F-suffixed variant of a SKU: trailing letter swapped for F, or F appended."""
+    if sku and sku[-1].isalpha():
+        return sku[:-1] + "F" if sku[-1].upper() != "F" else None
+    return sku + "F"
+
+
 def plan(walmart_skus, stock):
     updates, missing = {}, []
     for sku in sorted(walmart_skus):
-        if sku in stock:
-            qty = max(stock[sku] - BUFFER, 0)
+        src = sku if sku in stock else None
+        if src is None:
+            alt = f_version(sku)
+            if alt and alt in stock:
+                src = alt
+                log(f"F-version: {sku} -> {alt} (qty {stock[alt]})")
+        if src is not None:
+            qty = max(stock[src] - BUFFER, 0)
             if MAX_QTY:
                 qty = min(qty, MAX_QTY)
         else:
             qty = 0
             missing.append(sku)
+            log(f"No match: {sku} -> 0")
         updates[sku] = qty
     matched = len(updates) - len(missing)
     pct = matched / len(updates)
