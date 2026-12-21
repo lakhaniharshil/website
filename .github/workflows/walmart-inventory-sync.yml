@@ -1,0 +1,46 @@
+name: Sync Inventory to Walmart
+
+on:
+  schedule:
+    # Every 30 minutes, offset from the FTP sync
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+    inputs:
+      live:
+        description: 'Push to Walmart (false = dry run report only)'
+        required: false
+        default: 'false'
+
+concurrency:
+  group: walmart-inventory-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      - name: Run sync
+        env:
+          INVENTORY_FEED_URL:    ${{ secrets.INVENTORY_FEED_URL }}
+          WALMART_CLIENT_ID:     ${{ secrets.WALMART_CLIENT_ID }}
+          WALMART_CLIENT_SECRET: ${{ secrets.WALMART_CLIENT_SECRET }}
+          # Scheduled runs write only when the repo variable WALMART_SYNC_LIVE is 'true'.
+          # Manual runs write only when the 'live' input is 'true'.
+          LIVE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.live || vars.WALMART_SYNC_LIVE }}
+          MIN_FEED_ROWS: '1500'
+          MIN_MATCH_PCT: '0.5'
+        run: |
+          if [ -z "$WALMART_CLIENT_ID" ] || [ -z "$WALMART_CLIENT_SECRET" ] || [ -z "$INVENTORY_FEED_URL" ]; then
+            echo "::notice::Walmart sync secrets not set yet; skipping."
+            exit 0
+          fi
+          python sync_walmart.py
