@@ -44,6 +44,7 @@ MIN_MATCH_PCT = float(os.environ.get("MIN_MATCH_PCT", "0.5"))  # share of Walmar
 # Optional: cap what Walmart sees, and hold back a buffer per SKU
 MAX_QTY = int(os.environ.get("MAX_QTY", "0"))      # 0 = no cap
 BUFFER  = int(os.environ.get("QTY_BUFFER", "0"))   # subtract from feed qty, floor 0
+LOW_STOCK_ZERO = int(os.environ.get("LOW_STOCK_ZERO", "2"))  # feed qty at or below this -> 0 on Walmart
 
 SKIP_LIFECYCLE = {"RETIRED", "ARCHIVED"}
 
@@ -170,6 +171,10 @@ def plan(walmart_skus, stock):
                 log(f"F-version: {sku} -> {alt} (qty {stock[alt]})")
         if src is not None:
             qty = max(stock[src] - BUFFER, 0)
+            if qty <= LOW_STOCK_ZERO:
+                if qty:
+                    log(f"Low stock: {sku} has {qty} -> 0")
+                qty = 0
             if MAX_QTY:
                 qty = min(qty, MAX_QTY)
         else:
