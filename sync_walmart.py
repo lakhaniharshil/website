@@ -44,6 +44,7 @@ MIN_MATCH_PCT = float(os.environ.get("MIN_MATCH_PCT", "0.5"))  # share of Walmar
 # Optional: cap what Walmart sees, and hold back a buffer per SKU
 MAX_QTY = int(os.environ.get("MAX_QTY", "0"))      # 0 = no cap
 BUFFER  = int(os.environ.get("QTY_BUFFER", "0"))   # subtract from feed qty, floor 0
+LOW_STOCK_ZERO = int(os.environ.get("LOW_STOCK_ZERO", "2"))  # feed qty at or below this -> 0 on Walmart
 
 SKIP_LIFECYCLE = {"RETIRED", "ARCHIVED"}
 
@@ -152,16 +153,34 @@ def list_walmart_skus(token):
     return skus
 
 
+def f_version(sku):
+    """The F-suffixed variant of a SKU: trailing letter swapped for F, or F appended."""
+    if sku and sku[-1].isalpha():
+        return sku[:-1] + "F" if sku[-1].upper() != "F" else None
+    return sku + "F"
+
+
 def plan(walmart_skus, stock):
     updates, missing = {}, []
     for sku in sorted(walmart_skus):
-        if sku in stock:
-            qty = max(stock[sku] - BUFFER, 0)
+        src = sku if sku in stock else None
+        if src is None:
+            alt = f_version(sku)
+            if alt and alt in stock:
+                src = alt
+                log(f"F-version: {sku} -> {alt} (qty {stock[alt]})")
+        if src is not None:
+            qty = max(stock[src] - BUFFER, 0)
+            if qty <= LOW_STOCK_ZERO:
+                if qty:
+                    log(f"Low stock: {sku} has {qty} -> 0")
+                qty = 0
             if MAX_QTY:
                 qty = min(qty, MAX_QTY)
         else:
             qty = 0
             missing.append(sku)
+            log(f"No match: {sku} -> 0")
         updates[sku] = qty
     matched = len(updates) - len(missing)
     pct = matched / len(updates)
