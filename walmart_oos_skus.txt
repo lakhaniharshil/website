@@ -1,0 +1,3 @@
+# SKUs that are permanently out of stock on Walmart.
+# One SKU per line. The Walmart sync always sends 0 for these, whatever the feed says.
+KJ02585P.RD-0.75-61F
