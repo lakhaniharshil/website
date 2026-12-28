@@ -48,6 +48,16 @@ LOW_STOCK_ZERO = int(os.environ.get("LOW_STOCK_ZERO", "2"))  # feed qty at or be
 
 SKIP_LIFECYCLE = {"RETIRED", "ARCHIVED"}
 
+OOS_FILE = os.environ.get("WALMART_OOS_FILE", "walmart_oos_skus.txt")
+
+
+def load_permanent_oos():
+    """SKUs forced to 0 on Walmart no matter what the feed says."""
+    if not os.path.exists(OOS_FILE):
+        return set()
+    with open(OOS_FILE, encoding="utf-8") as f:
+        return {ln.strip().upper() for ln in f if ln.strip() and not ln.startswith("#")}
+
 
 def log(msg):
     print(f"[{datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%SZ')}] {msg}", flush=True)
@@ -162,7 +172,15 @@ def f_version(sku):
 
 def plan(walmart_skus, stock):
     updates, missing = {}, []
+    oos = load_permanent_oos()
+    if oos:
+        log(f"Permanent OOS list: {len(oos)} SKU(s)")
     for sku in sorted(walmart_skus):
+        alt_f = f_version(sku)
+        if sku.upper() in oos or (sku not in stock and alt_f and alt_f.upper() in oos):
+            log(f"Permanent OOS: {sku} -> 0")
+            updates[sku] = 0
+            continue
         src = sku if sku in stock else None
         if src is None:
             alt = f_version(sku)
